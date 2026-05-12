@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mood Meter - Deine tägliche Stimmungserfassung</title>
+  <style>
+    * { 
+      margin: 0; 
+      padding: 0; 
+      box-sizing: border-box; 
+    }
+    
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container { 
+      max-width: 800px; 
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      padding: 2rem;
+    }
+
+    .header { 
+      text-align: center; 
+      margin-bottom: 2rem;
+    }
+
+    .header h1 { 
+      font-size: 28px; 
+      font-weight: 600; 
+      color: #2c3e50;
+      margin-bottom: 0.5rem;
+    }
+
+    .header p { 
+      font-size: 14px; 
+      color: #7f8c8d;
+    }
+
+    .emotion-display {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 12px;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+
+    .emotion-emoji { 
+      font-size: 64px; 
+      margin-bottom: 1rem; 
+    }
+
+    .emotion-name { 
+      font-size: 24px; 
+      font-weight: 600; 
+      color: #2c3e50; 
+      margin-bottom: 0.5rem; 
+    }
+
+    .emotion-desc { 
+      font-size: 14px; 
+      color: #7f8c8d;
+      line-height: 1.5;
+    }
+
+    .wheel-container { 
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto 2rem;
+      aspect-ratio: 1;
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    canvas { 
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .axis-label {
+      position: absolute;
+      font-size: 10px;
+      color: #95a5a6;
+      font-weight: 600;
+      padding: 4px;
+    }
+
+    .axis-label.top-left { 
+      top: 12px; 
+      left: 12px; 
+      text-align: left;
+    }
+
+    .axis-label.top-right { 
+      top: 12px; 
+      right: 12px; 
+      text-align: right;
+    }
+
+    .axis-label.bottom-left { 
+      bottom: 12px; 
+      left: 12px; 
+      text-align: left;
+    }
+
+    .axis-label.bottom-right { 
+      bottom: 12px; 
+      right: 12px; 
+      text-align: right;
+    }
+
+    .axis-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #95a5a6;
+      margin-top: 0.5rem;
+      padding: 0 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #2c3e50;
+      margin-bottom: 1rem;
+    }
+
+    .modal-subtitle {
+      font-size: 14px;
+      color: #7f8c8d;
+      margin-bottom: 1.5rem;
+    }
+
+    .emotion-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .emotion-option {
+      background: white;
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+      padding: 16px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .emotion-option:hover {
+      border-color: #3498db;
+      background: #ebf5fb;
+      transform: translateY(-2px);
+    }
+
+    .emotion-option.selected {
+      border-color: #27ae60;
+      background: #d5f4e6;
+      font-weight: 600;
+    }
+
+    .emotion-option-emoji {
+      font-size: 32px;
+      margin-bottom: 0.5rem;
+    }
+
+    .emotion-option-text {
+      font-size: 14px;
+      color: #2c3e50;
+      line-height: 1.3;
+    }
+
+    .emotion-option.selected .emotion-option-text {
+      color: #27ae60;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: white;
+      color: #2c3e50;
+      font-family: inherit;
+    }
+
+    .btn:hover { 
+      background: #f8f9fa;
+      border-color: #bdc3c7;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary { 
+      background: #27ae60; 
+      color: white; 
+      border-color: #27ae60;
+    }
+
+    .btn-primary:hover { 
+      background: #229954;
+      border-color: #229954;
+    }
+
+    .btn-secondary {
+      background: #ecf0f1;
+      color: #2c3e50;
+      border-color: #e9ecef;
+    }
+
+    .btn-secondary:hover {
+      background: #d5dbdb;
+    }
+
+    .btn:disabled { 
+      opacity: 0.6; 
+      cursor: not-allowed; 
+    }
+
+    .email-section {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .email-label { 
+      font-size: 14px; 
+      color: #2c3e50;
+      font-weight: 600;
+      margin-bottom: 0.75rem; 
+      display: block; 
+    }
+
+    .email-input { 
+      width: 100%; 
+      padding: 12px; 
+      border: 1px solid #e9ecef; 
+      border-radius: 8px; 
+      font-size: 14px;
+      font-family: inherit;
+      transition: border-color 0.3s;
+    }
+
+    .email-input:focus {
+      outline: none;
+      border-color: #3498db;
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .status { 
+      padding: 12px; 
+      border-radius: 8px; 
+      font-size: 14px; 
+      margin-bottom: 1rem; 
+      text-align: center;
+      display: none;
+      font-weight: 500;
+    }
+
+    .status-info { 
+      background: #d6eaf8; 
+      color: #1a5490;
+      border: 1px solid #aed6f1;
+    }
+
+    .status-success { 
+      background: #d5f4e6; 
+      color: #0b5345;
+      border: 1px solid #a9dfbf;
+    }
+
+    .status-error { 
+      background: #fadbd8; 
+      color: #78281f;
+      border: 1px solid #f5b7b1;
+    }
+
+    .status-warning {
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeeba;
+    }
+
+    .history-section { 
+      margin-top: 2rem;
+      padding-top: 2rem;
+      border-top: 1px solid #e9ecef;
+    }
+
+    .history-title { 
+      font-size: 18px; 
+      font-weight: 600; 
+      color: #2c3e50; 
+      margin-bottom: 1rem; 
+    }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+      gap: 12px;
+    }
+
+    .history-item {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      font-size: 12px;
+      transition: all 0.3s;
+    }
+
+    .history-item:hover {
+      border-color: #3498db;
+      background: #ebf5fb;
+    }
+
+    .history-emoji { 
+      font-size: 28px; 
+      margin-bottom: 0.75rem; 
+    }
+
+    .history-date { 
+      color: #7f8c8d;
+      font-weight: 500;
+    }
+
+    .history-emotion {
+      font-size: 11px;
+      color: #95a5a6;
+      margin-top: 0.25rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: #f8f9fa;
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid #e9ecef;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #7f8c8d;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 600;
+      color: #2c3e50;
+    }
+
+    .empty-state {
+      color: #95a5a6;
+      font-size: 13px;
+      text-align: center;
+      padding: 1.5rem;
+    }
+
+    .token-warning {
+      background: #fff3cd;
+      border: 1px solid #ffeeba;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 1rem;
+      font-size: 13px;
+      color: #856404;
+    }
+
+    .token-warning strong {
+      color: #721c24;
+    }
+
+    @media (max-width: 480px) {
+      .container { 
+        padding: 1.5rem;
+      }
+
+      .header h1 {
+        font-size: 24px;
+      }
+
+      .wheel-container { 
+        max-width: 300px; 
+      }
+
+      .emotion-options {
+        grid-template-columns: 1fr;
+      }
+
+      .modal-content {
+        width: 95%;
+        padding: 1.5rem;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .button-group {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🎯 Wie fühlst du dich?</h1>
+      <p>Klicke auf das Stimmungsrad → Wähle die passendste Emotion</p>
+    </div>
+
+    <!-- Token Warning (wenn gerade mit Link angemeldet) -->
+    <div id="tokenWarning" class="token-warning" style="display: none;">
+      ⏰ <strong>Link gültig: 24 Stunden</strong> - Speichere deine Stimmung jetzt, um morgen eine neue Erinnerung zu bekommen!
+    </div>
+
+    <div class="emotion-display">
+      <div class="emotion-emoji" id="emoji">😐</div>
+      <div class="emotion-name" id="emotionName">Neutral</div>
+      <div class="emotion-desc" id="emotionDesc">Klicke auf das Rad, um zu beginnen</div>
+    </div>
+
+    <div class="wheel-container">
+      <canvas id="canvas"></canvas>
+      <div class="axis-label top-left">Negativ<br/>+ Energiereich</div>
+      <div class="axis-label top-right">Positiv<br/>+ Energiereich</div>
+      <div class="axis-label bottom-left">Negativ<br/>+ Träge</div>
+      <div class="axis-label bottom-right">Positiv<br/>+ Träge</div>
+    </div>
+
+    <div class="axis-info">
+      <div>← Negativ</div>
+      <div>Positiv →</div>
+    </div>
+
+    <div class="email-section">
+      <label class="email-label">📧 Deine E-Mail:</label>
+      <input type="email" id="emailInput" class="email-input" placeholder="deine@email.de" />
+      <p style="font-size: 12px; color: #7f8c8d; margin-top: 0.5rem;">
+        Du erhältst morgen zur gleichen Zeit eine E-Mail-Erinnerung mit einem neuen Link.
+      </p>
+    </div>
+
+    <div id="statusBox" class="status"></div>
+
+    <div class="button-group">
+      <button class="btn btn-primary" id="saveBtn">✓ Speichern & E-Mail senden</button>
+      <button class="btn" id="resetBtn">↻ Zurücksetzen</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Durchschnitt</div>
+        <div class="stat-value" id="avgMood">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Einträge</div>
+        <div class="stat-value" id="totalEntries">0</div>
+      </div>
+    </div>
+
+    <div class="history-section">
+      <div class="history-title">📊 Laune der letzten 30 Tage</div>
+      <div class="history-grid" id="history">
+        <div class="empty-state">Noch keine Einträge. Starte deine erste Abstimmung!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal für Emotion-Wahl -->
+  <div class="modal" id="emotionModal">
+    <div class="modal-content">
+      <div class="modal-title">Welche dieser Emotionen passt am besten?</div>
+      <div class="modal-subtitle">Wähle die Emotion, die dich aktuell am besten beschreibt:</div>
+      
+      <div class="emotion-options" id="emotionOptions"></div>
+      
+      <div class="modal-buttons">
+        <button class="btn btn-secondary" id="modalCancelBtn">Abbrechen</button>
+        <button class="btn btn-primary" id="modalConfirmBtn" disabled>✓ Bestätigen</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const API_URL = 'http://localhost:3000'; // Anpassen zu deiner Backend-URL
+    
+    let selectedX = 0;
+    let selectedY = 0;
+    let selectedEmotion = null;
+    let currentEmail = null;
+    let userToken = null;
+    let moods = [];
+
+    // 80 Emotionen (wie vorher)
+    const allEmotions = [
+      { text: 'Geraakt', x: -5, y: 5, emoji: '😨' },
+      { text: 'Angstig', x: -5, y: 5, emoji: '😨' },
+      { text: 'Zenuwachtig', x: -4, y: 4, emoji: '😰' },
+      { text: 'Gestres', x: -4, y: 4, emoji: '😤' },
+      { text: 'Gespannen', x: -4, y: 4, emoji: '😑' },
+      { text: 'Nerveus', x: -4, y: 4, emoji: '😰' },
+      { text: 'Woedend', x: -5, y: 5, emoji: '😠' },
+      { text: 'Boos', x: -4, y: 5, emoji: '😠' },
+      { text: 'Gefrustreerd', x: -4, y: 4, emoji: '😤' },
+      { text: 'Driftig', x: -4, y: 5, emoji: '😠' },
+      { text: 'Verbolgen', x: -4, y: 5, emoji: '😠' },
+      { text: 'Geïrriteerd', x: -4, y: 4, emoji: '😠' },
+      { text: 'Geërgerd', x: -4, y: 4, emoji: '😠' },
+      { text: 'Gereizt', x: -3, y: 4, emoji: '😑' },
+      { text: 'Afkerig', x: -4, y: 5, emoji: '🤢' },
+      { text: 'In paniek', x: -5, y: 5, emoji: '😨' },
+      { text: 'Verbijsterd', x: -4, y: 5, emoji: '😨' },
+      { text: 'Geschokt', x: -4, y: 5, emoji: '😨' },
+      { text: 'Besorgd', x: -4, y: 4, emoji: '😟' },
+      { text: 'Ongerust', x: -4, y: 4, emoji: '😟' },
+      { text: 'Zorgelijk', x: -4, y: 4, emoji: '😟' },
+      { text: 'Onrustig', x: -4, y: 4, emoji: '😰' },
+      { text: 'Pissig', x: -5, y: 5, emoji: '😠' },
+      { text: 'Ongemakkelijk', x: -4, y: 3, emoji: '😐' },
+      { text: 'Gelukkig', x: 4, y: 5, emoji: '😄' },
+      { text: 'Blij', x: 4, y: 4, emoji: '😊' },
+      { text: 'Speels', x: 4, y: 5, emoji: '😄' },
+      { text: 'Hoopvol', x: 4, y: 4, emoji: '🙂' },
+      { text: 'Vreugdevol', x: 4, y: 5, emoji: '😄' },
+      { text: 'Monter', x: 4, y: 4, emoji: '😊' },
+      { text: 'Ontroerd', x: 4, y: 4, emoji: '😊' },
+      { text: 'Trots', x: 4, y: 4, emoji: '😊' },
+      { text: 'Gefocust', x: 4, y: 4, emoji: '😐' },
+      { text: 'Verheugd', x: 4, y: 4, emoji: '😄' },
+      { text: 'Enthousiast', x: 4, y: 5, emoji: '😄' },
+      { text: 'Optimistisch', x: 4, y: 4, emoji: '😊' },
+      { text: 'Opgetogen', x: 4, y: 5, emoji: '😄' },
+      { text: 'Levendig', x: 4, y: 5, emoji: '😄' },
+      { text: 'Opgeladen', x: 4, y: 5, emoji: '😄' },
+      { text: 'Verrukt', x: 5, y: 5, emoji: '🤩' },
+      { text: 'Geïnspireerd', x: 4, y: 5, emoji: '😄' },
+      { text: 'Gemotiveerd', x: 4, y: 4, emoji: '😊' },
+      { text: 'Opgewekt', x: 4, y: 4, emoji: '😊' },
+      { text: 'Hyper', x: 5, y: 5, emoji: '😄' },
+      { text: 'In extase', x: 5, y: 5, emoji: '🤩' },
+      { text: 'Opgewonden', x: 5, y: 5, emoji: '😄' },
+      { text: 'Feest-stemming', x: 5, y: 5, emoji: '🎉' },
+      { text: 'Vrolijk', x: 4, y: 5, emoji: '😄' },
+      { text: 'Verrast', x: 4, y: 5, emoji: '😮' },
+      { text: 'Troosteloos', x: -5, y: 1, emoji: '😢' },
+      { text: 'Hopeloos', x: -5, y: 1, emoji: '😢' },
+      { text: 'Wanhopig', x: -5, y: 1, emoji: '😢' },
+      { text: 'Afgemat', x: -4, y: 1, emoji: '😫' },
+      { text: 'Uitgeput', x: -4, y: 1, emoji: '😫' },
+      { text: 'Nors', x: -4, y: 1, emoji: '😠' },
+      { text: 'Depressief', x: -5, y: 1, emoji: '😢' },
+      { text: 'Moedeloos', x: -4, y: 1, emoji: '😢' },
+      { text: 'Moe', x: -3, y: 1, emoji: '😴' },
+      { text: 'Verslagen', x: -4, y: 1, emoji: '😢' },
+      { text: 'Eenzaam', x: -4, y: 1, emoji: '😢' },
+      { text: 'Ellendig', x: -5, y: 1, emoji: '😢' },
+      { text: 'Vervreemd', x: -4, y: 1, emoji: '😔' },
+      { text: 'Verveeld', x: -3, y: 1, emoji: '😐' },
+      { text: 'Verdrietig', x: -4, y: 1, emoji: '😢' },
+      { text: 'Ontmoedigd', x: -4, y: 1, emoji: '😔' },
+      { text: 'Chagrijnig', x: -4, y: 1, emoji: '😠' },
+      { text: 'Pessimistisch', x: -4, y: 1, emoji: '😔' },
+      { text: 'Apathisch', x: -4, y: 1, emoji: '😐' },
+      { text: 'Triest', x: -4, y: 1, emoji: '😢' },
+      { text: 'Teleurgesteld', x: -4, y: 1, emoji: '😔' },
+      { text: 'Somber', x: -4, y: 1, emoji: '😢' },
+      { text: 'Walgend', x: -4, y: 1, emoji: '🤢' },
+      { text: 'Leeggezogen', x: -4, y: 1, emoji: '😫' },
+      { text: 'Opgebrand', x: -4, y: 1, emoji: '😫' },
+      { text: 'Sereen', x: 3, y: 1, emoji: '😌' },
+      { text: 'Behaaglijk', x: 3, y: 1, emoji: '😌' },
+      { text: 'Voldaan', x: 3, y: 1, emoji: '☺️' },
+      { text: 'Slaperig', x: 2, y: 1, emoji: '😴' },
+      { text: 'Zorgeloos', x: 3, y: 1, emoji: '🙂' },
+      { text: 'Comfortabel', x: 3, y: 1, emoji: '😌' },
+      { text: 'Vredig', x: 3, y: 1, emoji: '🕊️' },
+      { text: 'Bedachtzaam', x: 2, y: 1, emoji: '🤔' },
+      { text: 'Mild', x: 2, y: 1, emoji: '🙂' },
+      { text: 'In evenwicht', x: 3, y: 1, emoji: '😐' },
+      { text: 'Gezegend', x: 3, y: 1, emoji: '😇' },
+      { text: 'Rustig', x: 3, y: 1, emoji: '😌' },
+      { text: 'Meditatief', x: 2, y: 1, emoji: '🧘' },
+      { text: 'Ontspannen', x: 3, y: 1, emoji: '😌' },
+      { text: 'Bewogen', x: 3, y: 2, emoji: '😊' },
+      { text: 'Dankbaar', x: 3, y: 1, emoji: '😇' },
+      { text: 'Bevredigd', x: 3, y: 1, emoji: '☺️' },
+      { text: 'Veilig', x: 3, y: 1, emoji: '😌' },
+      { text: 'Kalm', x: 3, y: 1, emoji: '😌' },
+      { text: 'Vervuld', x: 3, y: 1, emoji: '😌' },
+      { text: 'Liefdevol', x: 4, y: 2, emoji: '😍' },
+      { text: 'Content', x: 3, y: 1, emoji: '☺️' },
+      { text: 'Meegaand', x: 2, y: 1, emoji: '🙂' },
+      { text: 'Op je gemak', x: 3, y: 1, emoji: '😌' },
+      { text: 'Senang', x: 3, y: 1, emoji: '😊' }
+    ];
+
+    // Wheel zeichnen
+    function drawWheel() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = Math.min(cx, cy) - 15;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const quadrants = [
+        { color: 'rgba(231, 76, 60, 0.12)', startAngle: Math.PI / 2, endAngle: Math.PI },
+        { color: 'rgba(46, 204, 113, 0.12)', startAngle: 0, endAngle: Math.PI / 2 },
+        { color: 'rgba(231, 76, 60, 0.06)', startAngle: Math.PI, endAngle: 1.5 * Math.PI },
+        { color: 'rgba(46, 204, 113, 0.06)', startAngle: 1.5 * Math.PI, endAngle: 2 * Math.PI }
+      ];
+
+      quadrants.forEach(q => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, q.startAngle, q.endAngle);
+        ctx.lineTo(cx, cy);
+        ctx.fillStyle = q.color;
+        ctx.fill();
+      });
+
+      ctx.strokeStyle = '#e9ecef';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - radius);
+      ctx.lineTo(cx, cy + radius);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - radius, cy);
+      ctx.lineTo(cx + radius, cy);
+      ctx.stroke();
+
+      if (selectedX !== 0 || selectedY !== 0) {
+        const x = cx + (selectedX / 5) * radius * 0.85;
+        const y = cy - (selectedY / 5) * radius * 0.85;
+        ctx.fillStyle = '#3498db';
+        ctx.beginPath();
+        ctx.arc(x, y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    }
+
+    function normalizeToGrid(x, y) {
+      const rect = canvas.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      let nx = Math.round(((x - cx) / (rect.width / 2)) * 5);
+      let ny = Math.round(((cy - y) / (rect.height / 2)) * 5);
+      nx = Math.max(-5, Math.min(5, nx));
+      ny = Math.max(-5, Math.min(5, ny));
+      return [nx, ny];
+    }
+
+    function findNearestEmotions(x, y, count = 7) {
+      return allEmotions
+        .map(emotion => ({
+          ...emotion,
+          distance: Math.hypot(emotion.x - x, emotion.y - y)
+        }))
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, count)
+        .map(e => ({ text: e.text, emoji: e.emoji, x: e.x, y: e.y }));
+    }
+
+    function showEmotionModal(nearestEmotions) {
+      const optionsDiv = document.getElementById('emotionOptions');
+      optionsDiv.innerHTML = nearestEmotions.map((emotion, idx) => `
+        <div class="emotion-option" onclick="selectFromOptions(${idx}, '${emotion.text}', ${emotion.x}, ${emotion.y})">
+          <div class="emotion-option-emoji">${emotion.emoji}</div>
+          <div class="emotion-option-text">${emotion.text}</div>
+        </div>
+      `).join('');
+
+      selectedEmotion = null;
+      document.getElementById('modalConfirmBtn').disabled = true;
+      document.getElementById('emotionModal').classList.add('active');
+    }
+
+    window.selectFromOptions = function(idx, text, x, y) {
+      selectedEmotion = { text, x, y, emoji: allEmotions.find(e => e.text === text)?.emoji || '😐' };
+      
+      document.querySelectorAll('.emotion-option').forEach(opt => opt.classList.remove('selected'));
+      event.target.closest('.emotion-option').classList.add('selected');
+      document.getElementById('modalConfirmBtn').disabled = false;
+    };
+
+    document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+      if (selectedEmotion) {
+        selectedX = selectedEmotion.x;
+        selectedY = selectedEmotion.y;
+        document.getElementById('emotionName').textContent = selectedEmotion.text;
+        document.getElementById('emoji').textContent = selectedEmotion.emoji;
+        document.getElementById('emotionDesc').textContent = `Position: (${selectedEmotion.x}, ${selectedEmotion.y})`;
+        drawWheel();
+        document.getElementById('emotionModal').classList.remove('active');
+      }
+    });
+
+    document.getElementById('modalCancelBtn').addEventListener('click', () => {
+      document.getElementById('emotionModal').classList.remove('active');
+    });
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      [selectedX, selectedY] = normalizeToGrid(e.clientX - rect.left, e.clientY - rect.top);
+      const nearestEmotions = findNearestEmotions(selectedX, selectedY);
+      showEmotionModal(nearestEmotions);
+    });
+
+    // SPEICHERN + MAGIC LINK
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+      if (!selectedEmotion) {
+        showStatus('Bitte wähle erst eine Emotion!', 'error');
+        return;
+      }
+      
+      const email = document.getElementById('emailInput').value.trim();
+      if (!email || !email.includes('@')) {
+        showStatus('Bitte gib eine gültige E-Mail ein', 'error');
+        return;
+      }
+
+      currentEmail = email;
+
+      try {
+        const response = await fetch(`${API_URL}/api/mood`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email,
+            emotion: selectedEmotion.text,
+            x: selectedX,
+            y: selectedY,
+            emoji: selectedEmotion.emoji
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          showStatus('✓ Stimmung gespeichert! E-Mail mit Link versendet.', 'success');
+          document.getElementById('saveBtn').disabled = true;
+          document.getElementById('emotionModal').classList.remove('active');
+        } else {
+          showStatus('Fehler: ' + (data.error || 'Unbekannter Fehler'), 'error');
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        showStatus('Verbindungsfehler zum Backend', 'error');
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      selectedX = 0;
+      selectedY = 0;
+      selectedEmotion = null;
+      document.getElementById('emoji').textContent = '😐';
+      document.getElementById('emotionName').textContent = 'Neutral';
+      document.getElementById('emotionDesc').textContent = 'Klicke auf das Rad, um zu beginnen';
+      drawWheel();
+    });
+
+    function showStatus(msg, type) {
+      const box = document.getElementById('statusBox');
+      box.textContent = msg;
+      box.className = `status status-${type}`;
+      box.style.display = 'block';
+      setTimeout(() => {
+        if (type !== 'success') {
+          box.style.display = 'none';
+        }
+      }, 5000);
+    }
+
+    // MAGIC LINK LADEN (URL Parameter)
+    async function loadFromMagicLink() {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('token');
+
+      if (token) {
+        showStatus('🔗 Link wird geladen...', 'info');
+        document.getElementById('tokenWarning').style.display = 'block';
+
+        try {
+          const response = await fetch(`${API_URL}/api/verify-token/${token}`);
+          const data = await response.json();
+
+          if (response.ok) {
+            currentEmail = data.email;
+            moods = data.moods;
+            document.getElementById('emailInput').value = data.email;
+            loadHistory();
+            showStatus('✓ Daten geladen! ' + data.message, 'success');
+
+            // URL aufräumen (kein Token sichtbar)
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } else {
+            showStatus('❌ Link ungültig oder abgelaufen', 'error');
+            document.getElementById('tokenWarning').style.display = 'none';
+          }
+        } catch (error) {
+          console.error('Error:', error);
+          showStatus('Fehler beim Laden der Daten', 'error');
+        }
+      }
+    }
+
+    function loadHistory() {
+      if (!moods || moods.length === 0) {
+        document.getElementById('history').innerHTML = '<div class="empty-state">Noch keine Einträge.</div>';
+        document.getElementById('avgMood').textContent = '-';
+        document.getElementById('totalEntries').textContent = '0';
+        return;
+      }
+
+      const avgX = (moods.reduce((sum, m) => sum + m.x, 0) / moods.length).toFixed(1);
+      const avgY = (moods.reduce((sum, m) => sum + m.y, 0) / moods.length).toFixed(1);
+      const getEmoji = (x, y) => {
+        if (x < 0 && y > 2) return '😠';
+        if (x > 0 && y > 2) return '😄';
+        if (x < 0 && y < 2) return '😢';
+        if (x > 0 && y < 2) return '😌';
+        return '😐';
+      };
+
+      document.getElementById('avgMood').textContent = getEmoji(avgX, avgY);
+      document.getElementById('totalEntries').textContent = moods.length;
+
+      const historyDiv = document.getElementById('history');
+      historyDiv.innerHTML = moods.slice(0, 30).map((mood, idx) => {
+        const date = new Date(mood.createdAt);
+        const day = date.toLocaleDateString('de-DE', { weekday: 'short', month: 'short', day: 'numeric' });
+        return `
+          <div class="history-item" title="${mood.emotion}">
+            <div class="history-emoji">${mood.emoji}</div>
+            <div class="history-date">${day}</div>
+            <div class="history-emotion">${mood.emotion}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.addEventListener('resize', drawWheel);
+    
+    // Beim Laden: Magic Link prüfen
+    loadFromMagicLink();
+    
+    drawWheel();
+    loadHistory();
+  </script>
+</body>
+</html>

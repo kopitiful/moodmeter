@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mood Meter - Deine tägliche Stimmungserfassung</title>
+  <style>
+    * { 
+      margin: 0; 
+      padding: 0; 
+      box-sizing: border-box; 
+    }
+    
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container { 
+      max-width: 800px; 
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      padding: 2rem;
+    }
+
+    /* Language Selector Modal */
+    .language-modal {
+      display: flex;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .language-modal.hidden {
+      display: none;
+    }
+
+    .language-content {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .language-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: #2c3e50;
+      margin-bottom: 1rem;
+    }
+
+    .language-subtitle {
+      font-size: 14px;
+      color: #7f8c8d;
+      margin-bottom: 2rem;
+    }
+
+    .language-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    .language-btn {
+      background: white;
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .language-btn:hover {
+      border-color: #3498db;
+      background: #ebf5fb;
+      transform: translateY(-2px);
+    }
+
+    .language-btn.selected {
+      border-color: #27ae60;
+      background: #d5f4e6;
+      color: #27ae60;
+    }
+
+    .language-flag {
+      font-size: 32px;
+      margin-bottom: 0.5rem;
+    }
+
+    .header { 
+      text-align: center; 
+      margin-bottom: 2rem;
+    }
+
+    .header h1 { 
+      font-size: 28px; 
+      font-weight: 600; 
+      color: #2c3e50;
+      margin-bottom: 0.5rem;
+    }
+
+    .header p { 
+      font-size: 14px; 
+      color: #7f8c8d;
+    }
+
+    .language-selector {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: white;
+      border: 1px solid #e9ecef;
+      border-radius: 6px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .emotion-display {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 12px;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+
+    .emotion-emoji { 
+      font-size: 64px; 
+      margin-bottom: 1rem; 
+    }
+
+    .emotion-name { 
+      font-size: 24px; 
+      font-weight: 600; 
+      color: #2c3e50; 
+      margin-bottom: 0.5rem; 
+    }
+
+    .emotion-desc { 
+      font-size: 14px; 
+      color: #7f8c8d;
+      line-height: 1.5;
+    }
+
+    .wheel-container { 
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto 2rem;
+      aspect-ratio: 1;
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    canvas { 
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .axis-label {
+      position: absolute;
+      font-size: 10px;
+      color: #95a5a6;
+      font-weight: 600;
+      padding: 4px;
+    }
+
+    .axis-label.top-left { 
+      top: 12px; 
+      left: 12px; 
+      text-align: left;
+    }
+
+    .axis-label.top-right { 
+      top: 12px; 
+      right: 12px; 
+      text-align: right;
+    }
+
+    .axis-label.bottom-left { 
+      bottom: 12px; 
+      left: 12px; 
+      text-align: left;
+    }
+
+    .axis-label.bottom-right { 
+      bottom: 12px; 
+      right: 12px; 
+      text-align: right;
+    }
+
+    .axis-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #95a5a6;
+      margin-top: 0.5rem;
+      padding: 0 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #2c3e50;
+      margin-bottom: 1rem;
+    }
+
+    .modal-subtitle {
+      font-size: 14px;
+      color: #7f8c8d;
+      margin-bottom: 1.5rem;
+    }
+
+    .emotion-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .emotion-option {
+      background: white;
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+      padding: 16px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .emotion-option:hover {
+      border-color: #3498db;
+      background: #ebf5fb;
+      transform: translateY(-2px);
+    }
+
+    .emotion-option.selected {
+      border-color: #27ae60;
+      background: #d5f4e6;
+      font-weight: 600;
+    }
+
+    .emotion-option-emoji {
+      font-size: 32px;
+      margin-bottom: 0.5rem;
+    }
+
+    .emotion-option-text {
+      font-size: 14px;
+      color: #2c3e50;
+      line-height: 1.3;
+    }
+
+    .emotion-option.selected .emotion-option-text {
+      color: #27ae60;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: white;
+      color: #2c3e50;
+      font-family: inherit;
+    }
+
+    .btn:hover { 
+      background: #f8f9fa;
+      border-color: #bdc3c7;
+    }
+
+    .btn-primary { 
+      background: #27ae60; 
+      color: white; 
+      border-color: #27ae60;
+    }
+
+    .btn-primary:hover { 
+      background: #229954;
+    }
+
+    .btn-secondary {
+      background: #ecf0f1;
+    }
+
+    .btn:disabled { 
+      opacity: 0.6; 
+      cursor: not-allowed; 
+    }
+
+    .email-section {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .email-label { 
+      font-size: 14px; 
+      color: #2c3e50;
+      font-weight: 600;
+      margin-bottom: 0.75rem; 
+      display: block; 
+    }
+
+    .email-input { 
+      width: 100%; 
+      padding: 12px; 
+      border: 1px solid #e9ecef; 
+      border-radius: 8px; 
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .email-input:focus {
+      outline: none;
+      border-color: #3498db;
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .status { 
+      padding: 12px; 
+      border-radius: 8px; 
+      font-size: 14px; 
+      margin-bottom: 1rem; 
+      text-align: center;
+      display: none;
+      font-weight: 500;
+    }
+
+    .status-success { 
+      background: #d5f4e6; 
+      color: #0b5345;
+      border: 1px solid #a9dfbf;
+    }
+
+    .status-error { 
+      background: #fadbd8; 
+      color: #78281f;
+      border: 1px solid #f5b7b1;
+    }
+
+    .history-section { 
+      margin-top: 2rem;
+      padding-top: 2rem;
+      border-top: 1px solid #e9ecef;
+    }
+
+    .history-title { 
+      font-size: 18px; 
+      font-weight: 600; 
+      color: #2c3e50; 
+      margin-bottom: 1rem; 
+    }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+      gap: 12px;
+    }
+
+    .history-item {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .history-emoji { 
+      font-size: 28px; 
+      margin-bottom: 0.75rem; 
+    }
+
+    .history-date { 
+      color: #7f8c8d;
+      font-weight: 500;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: #f8f9fa;
+      padding: 1rem;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #7f8c8d;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 600;
+      color: #2c3e50;
+    }
+
+    @media (max-width: 480px) {
+      .container { 
+        padding: 1.5rem;
+      }
+
+      .wheel-container { 
+        max-width: 300px; 
+      }
+
+      .emotion-options {
+        grid-template-columns: 1fr;
+      }
+
+      .language-options {
+        grid-template-columns: 1fr;
+      }
+
+      .button-group {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Language Selector Modal -->
+  <div class="language-modal" id="languageModal">
+    <div class="language-content">
+      <div class="language-title">🌍 Select Language</div>
+      <div class="language-subtitle">Choose your preferred language</div>
+      
+      <div class="language-options">
+        <div class="language-btn" onclick="setLanguage('de')">
+          <div class="language-flag">🇩🇪</div>
+          <div>Deutsch</div>
+        </div>
+        <div class="language-btn" onclick="setLanguage('en')">
+          <div class="language-flag">🇬🇧</div>
+          <div>English</div>
+        </div>
+        <div class="language-btn" onclick="setLanguage('nl')">
+          <div class="language-flag">🇳🇱</div>
+          <div>Nederlands</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="language-selector" onclick="resetLanguage()">
+    <span id="currentLanguageFlag">🇩🇪</span> <span id="currentLanguage">Deutsch</span>
+  </div>
+
+  <div class="container">
+    <div class="header">
+      <h1 id="headerTitle">🎯 Wie fühlst du dich?</h1>
+      <p id="headerSubtitle">Klicke auf das Stimmungsrad → Wähle die passendste Emotion</p>
+    </div>
+
+    <div class="emotion-display">
+      <div class="emotion-emoji" id="emoji">😐</div>
+      <div class="emotion-name" id="emotionName">Neutral</div>
+      <div class="emotion-desc" id="emotionDesc">Klicke auf das Rad, um zu beginnen</div>
+    </div>
+
+    <div class="wheel-container">
+      <canvas id="canvas"></canvas>
+      <div class="axis-label top-left" id="labelTopLeft">Negativ<br/>+ Energiereich</div>
+      <div class="axis-label top-right" id="labelTopRight">Positiv<br/>+ Energiereich</div>
+      <div class="axis-label bottom-left" id="labelBottomLeft">Negativ<br/>+ Träge</div>
+      <div class="axis-label bottom-right" id="labelBottomRight">Positiv<br/>+ Träge</div>
+    </div>
+
+    <div class="axis-info">
+      <div id="axisNegative">← Negativ</div>
+      <div id="axisPositive">Positiv →</div>
+    </div>
+
+    <div class="email-section">
+      <label class="email-label" id="emailLabel">📧 Deine E-Mail:</label>
+      <input type="email" id="emailInput" class="email-input" placeholder="deine@email.de" />
+      <p style="font-size: 12px; color: #7f8c8d; margin-top: 0.5rem;" id="emailHint">
+        Du erhältst morgen zur gleichen Zeit eine E-Mail-Erinnerung mit einem neuen Link.
+      </p>
+    </div>
+
+    <div id="statusBox" class="status"></div>
+
+    <div class="button-group">
+      <button class="btn btn-primary" id="saveBtn">✓ Speichern & E-Mail senden</button>
+      <button class="btn" id="resetBtn">↻ Zurücksetzen</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label" id="avgLabel">Durchschnitt</div>
+        <div class="stat-value" id="avgMood">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" id="entriesLabel">Einträge</div>
+        <div class="stat-value" id="totalEntries">0</div>
+      </div>
+    </div>
+
+    <div class="history-section">
+      <div class="history-title" id="historyTitle">📊 Laune der letzten 30 Tage</div>
+      <div class="history-grid" id="history">
+        <div style="color: #95a5a6; font-size: 13px; text-align: center; padding: 1.5rem;" id="emptyState">Noch keine Einträge. Starte deine erste Abstimmung!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal für Emotion-Wahl -->
+  <div class="modal" id="emotionModal">
+    <div class="modal-content">
+      <div class="modal-title" id="modalTitle">Welche dieser Emotionen passt am besten?</div>
+      <div class="modal-subtitle" id="modalSubtitle">Wähle die Emotion, die dich aktuell am besten beschreibt:</div>
+      
+      <div class="emotion-options" id="emotionOptions"></div>
+      
+      <div class="modal-buttons">
+        <button class="btn btn-secondary" id="modalCancelBtn">Abbrechen</button>
+        <button class="btn btn-primary" id="modalConfirmBtn" disabled>✓ Bestätigen</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================
+    // LANGUAGE TRANSLATIONS
+    // ============================================
+
+    const translations = {
+      de: {
+        headerTitle: '🎯 Wie fühlst du dich?',
+        headerSubtitle: 'Klicke auf das Stimmungsrad → Wähle die passendste Emotion',
+        labelTopLeft: 'Negativ<br/>+ Energiereich',
+        labelTopRight: 'Positiv<br/>+ Energiereich',
+        labelBottomLeft: 'Negativ<br/>+ Träge',
+        labelBottomRight: 'Positiv<br/>+ Träge',
+        axisNegative: '← Negativ',
+        axisPositive: 'Positiv →',
+        emailLabel: '📧 Deine E-Mail:',
+        emailHint: 'Du erhältst morgen zur gleichen Zeit eine E-Mail-Erinnerung mit einem neuen Link.',
+        saveBtn: '✓ Speichern & E-Mail senden',
+        resetBtn: '↻ Zurücksetzen',
+        avgLabel: 'Durchschnitt',
+        entriesLabel: 'Einträge',
+        historyTitle: '📊 Laune der letzten 30 Tage',
+        emptyState: 'Noch keine Einträge. Starte deine erste Abstimmung!',
+        modalTitle: 'Welche dieser Emotionen passt am besten?',
+        modalSubtitle: 'Wähle die Emotion, die dich aktuell am besten beschreibt:',
+        modalCancel: 'Abbrechen',
+        modalConfirm: '✓ Bestätigen',
+        emotionSaved: '✓ Stimmung gespeichert! E-Mail mit Link versendet.',
+        chooseEmotion: 'Bitte wähle erst eine Emotion!',
+        invalidEmail: 'Bitte gib eine gültige E-Mail ein',
+        neutral: 'Neutral',
+        clickToStart: 'Klicke auf das Rad, um zu beginnen',
+        emotions: {
+          'Geraakt': 'Geraakt', 'Angstig': 'Angstig', 'Zenuwachtig': 'Zenuwachtig', 'Gestres': 'Gestres',
+          'Gespannen': 'Gespannen', 'Nerveus': 'Nerveus', 'Woedend': 'Woedend', 'Boos': 'Boos',
+          'Gefrustreerd': 'Gefrustreerd', 'Driftig': 'Driftig', 'Verbolgen': 'Verbolgen', 'Geïrriteerd': 'Geïrriteerd',
+          'Geërgerd': 'Geërgerd', 'Gereizt': 'Gereizt', 'Afkerig': 'Afkerig', 'In paniek': 'In paniek',
+          'Verbijsterd': 'Verbijsterd', 'Geschokt': 'Geschokt', 'Besorgd': 'Besorgd', 'Ongerust': 'Ongerust',
+          'Zorgelijk': 'Zorgelijk', 'Onrustig': 'Onrustig', 'Pissig': 'Pissig', 'Ongemakkelijk': 'Ongemakkelijk',
+          'Gelukkig': 'Gelukkig', 'Blij': 'Blij', 'Speels': 'Speels', 'Hoopvol': 'Hoopvol',
+          'Vreugdevol': 'Vreugdevol', 'Monter': 'Monter', 'Ontroerd': 'Ontroerd', 'Trots': 'Trots',
+          'Gefocust': 'Gefocust', 'Verheugd': 'Verheugd', 'Enthousiast': 'Enthousiast', 'Optimistisch': 'Optimistisch',
+          'Opgetogen': 'Opgetogen', 'Levendig': 'Levendig', 'Opgeladen': 'Opgeladen', 'Verrukt': 'Verrukt',
+          'Geïnspireerd': 'Geïnspireerd', 'Gemotiveerd': 'Gemotiveerd', 'Opgewekt': 'Opgewekt', 'Hyper': 'Hyper',
+          'In extase': 'In extase', 'Opgewonden': 'Opgewonden', 'Feest-stemming': 'Feest-stemming', 'Vrolijk': 'Vrolijk',
+          'Verrast': 'Verrast', 'Troosteloos': 'Troosteloos', 'Hopeloos': 'Hopeloos', 'Wanhopig': 'Wanhopig',
+          'Afgemat': 'Afgemat', 'Uitgeput': 'Uitgeput', 'Nors': 'Nors', 'Depressief': 'Depressief',
+          'Moedeloos': 'Moedeloos', 'Moe': 'Moe', 'Verslagen': 'Verslagen', 'Eenzaam': 'Eenzaam',
+          'Ellendig': 'Ellendig', 'Vervreemd': 'Vervreemd', 'Verveeld': 'Verveeld', 'Verdrietig': 'Verdrietig',
+          'Ontmoedigd': 'Ontmoedigd', 'Chagrijnig': 'Chagrijnig', 'Pessimistisch': 'Pessimistisch', 'Apathisch': 'Apathisch',
+          'Triest': 'Triest', 'Teleurgesteld': 'Teleurgesteld', 'Somber': 'Somber', 'Walgend': 'Walgend',
+          'Leeggezogen': 'Leeggezogen', 'Opgebrand': 'Opgebrand', 'Sereen': 'Sereen', 'Behaaglijk': 'Behaaglijk',
+          'Voldaan': 'Voldaan', 'Slaperig': 'Slaperig', 'Zorgeloos': 'Zorgeloos', 'Comfortabel': 'Comfortabel',
+          'Vredig': 'Vredig', 'Bedachtzaam': 'Bedachtzaam', 'Mild': 'Mild', 'In evenwicht': 'In evenwicht',
+          'Gezegend': 'Gezegend', 'Rustig': 'Rustig', 'Meditatief': 'Meditatief', 'Ontspannen': 'Ontspannen',
+          'Bewogen': 'Bewogen', 'Dankbaar': 'Dankbaar', 'Bevredigd': 'Bevredigd', 'Veilig': 'Veilig',
+          'Kalm': 'Kalm', 'Vervuld': 'Vervuld', 'Liefdevol': 'Liefdevol', 'Content': 'Content',
+          'Meegaand': 'Meegaand', 'Op je gemak': 'Op je gemak', 'Senang': 'Senang'
+        }
+      },
+      en: {
+        headerTitle: '🎯 How do you feel?',
+        headerSubtitle: 'Click on the mood wheel → Choose the most fitting emotion',
+        labelTopLeft: 'Negative<br/>+ Energetic',
+        labelTopRight: 'Positive<br/>+ Energetic',
+        labelBottomLeft: 'Negative<br/>+ Low Energy',
+        labelBottomRight: 'Positive<br/>+ Low Energy',
+        axisNegative: '← Negative',
+        axisPositive: 'Positive →',
+        emailLabel: '📧 Your Email:',
+        emailHint: 'You will receive a reminder email tomorrow at the same time with a new link.',
+        saveBtn: '✓ Save & Send Email',
+        resetBtn: '↻ Reset',
+        avgLabel: 'Average',
+        entriesLabel: 'Entries',
+        historyTitle: '📊 Mood from last 30 days',
+        emptyState: 'No entries yet. Start your first check-in!',
+        modalTitle: 'Which of these emotions fits best?',
+        modalSubtitle: 'Choose the emotion that best describes how you feel right now:',
+        modalCancel: 'Cancel',
+        modalConfirm: '✓ Confirm',
+        emotionSaved: '✓ Mood saved! Email with link sent.',
+        chooseEmotion: 'Please choose an emotion first!',
+        invalidEmail: 'Please enter a valid email',
+        neutral: 'Neutral',
+        clickToStart: 'Click on the wheel to start',
+        emotions: {
+          'Geraakt': 'Upset', 'Angstig': 'Fearful', 'Zenuwachtig': 'Nervous', 'Gestres': 'Stressed',
+          'Gespannen': 'Tense', 'Nerveus': 'Nervous', 'Woedend': 'Furious', 'Boos': 'Angry',
+          'Gefrustreerd': 'Frustrated', 'Driftig': 'Hot-headed', 'Verbolgen': 'Enraged', 'Geïrriteerd': 'Irritated',
+          'Geërgerd': 'Annoyed', 'Gereizt': 'Irritable', 'Afkerig': 'Disgusted', 'In paniek': 'Panicked',
+          'Verbijsterd': 'Shocked', 'Geschokt': 'Shocked', 'Besorgd': 'Worried', 'Ongerust': 'Uneasy',
+          'Zorgelijk': 'Concerned', 'Onrustig': 'Restless', 'Pissig': 'Pissed', 'Ongemakkelijk': 'Uncomfortable',
+          'Gelukkig': 'Happy', 'Blij': 'Joyful', 'Speels': 'Playful', 'Hoopvol': 'Hopeful',
+          'Vreugdevol': 'Delighted', 'Monter': 'Cheerful', 'Ontroerd': 'Moved', 'Trots': 'Proud',
+          'Gefocust': 'Focused', 'Verheugd': 'Pleased', 'Enthousiast': 'Enthusiastic', 'Optimistisch': 'Optimistic',
+          'Opgetogen': 'Elated', 'Levendig': 'Lively', 'Opgeladen': 'Energized', 'Verrukt': 'Ecstatic',
+          'Geïnspireerd': 'Inspired', 'Gemotiveerd': 'Motivated', 'Opgewekt': 'Cheerful', 'Hyper': 'Hyper',
+          'In extase': 'Ecstatic', 'Opgewonden': 'Excited', 'Feest-stemming': 'Party mood', 'Vrolijk': 'Merry',
+          'Verrast': 'Surprised', 'Troosteloos': 'Hopeless', 'Hopeloos': 'Helpless', 'Wanhopig': 'Desperate',
+          'Afgemat': 'Worn out', 'Uitgeput': 'Exhausted', 'Nors': 'Grumpy', 'Depressief': 'Depressed',
+          'Moedeloos': 'Discouraged', 'Moe': 'Tired', 'Verslagen': 'Defeated', 'Eenzaam': 'Lonely',
+          'Ellendig': 'Miserable', 'Vervreemd': 'Detached', 'Verveeld': 'Bored', 'Verdrietig': 'Sad',
+          'Ontmoedigd': 'Discouraged', 'Chagrijnig': 'Morose', 'Pessimistisch': 'Pessimistic', 'Apathisch': 'Apathetic',
+          'Triest': 'Sorrowful', 'Teleurgesteld': 'Disappointed', 'Somber': 'Gloomy', 'Walgend': 'Disgusted',
+          'Leeggezogen': 'Drained', 'Opgebrand': 'Burned out', 'Sereen': 'Serene', 'Behaaglijk': 'Cozy',
+          'Voldaan': 'Content', 'Slaperig': 'Sleepy', 'Zorgeloos': 'Carefree', 'Comfortabel': 'Comfortable',
+          'Vredig': 'Peaceful', 'Bedachtzaam': 'Thoughtful', 'Mild': 'Gentle', 'In evenwicht': 'Balanced',
+          'Gezegend': 'Blessed', 'Rustig': 'Calm', 'Meditatief': 'Meditative', 'Ontspannen': 'Relaxed',
+          'Bewogen': 'Moved', 'Dankbaar': 'Grateful', 'Bevredigd': 'Satisfied', 'Veilig': 'Safe',
+          'Kalm': 'Composed', 'Vervuld': 'Fulfilled', 'Liefdevol': 'Loving', 'Content': 'Content',
+          'Meegaand': 'Easygoing', 'Op je gemak': 'Comfortable', 'Senang': 'Happy'
+        }
+      },
+      nl: {
+        headerTitle: '🎯 Hoe voel je je?',
+        headerSubtitle: 'Klik op het stemmingswiel → Kies het meest passende gevoel',
+        labelTopLeft: 'Negatief<br/>+ Energiek',
+        labelTopRight: 'Positief<br/>+ Energiek',
+        labelBottomLeft: 'Negatief<br/>+ Traag',
+        labelBottomRight: 'Positief<br/>+ Traag',
+        axisNegative: '← Negatief',
+        axisPositive: 'Positief →',
+        emailLabel: '📧 Je E-mailadres:',
+        emailHint: 'Je ontvangt morgen op hetzelfde moment een herinneringse-mail met een nieuwe link.',
+        saveBtn: '✓ Opslaan & E-mail versturen',
+        resetBtn: '↻ Opnieuw instellen',
+        avgLabel: 'Gemiddelde',
+        entriesLabel: 'Invoeren',
+        historyTitle: '📊 Stemming van afgelopen 30 dagen',
+        emptyState: 'Nog geen invoeren. Start je eerste check-in!',
+        modalTitle: 'Welk van deze gevoelens past het best?',
+        modalSubtitle: 'Kies het gevoel dat je huidige staat het beste beschrijft:',
+        modalCancel: 'Annuleren',
+        modalConfirm: '✓ Bevestigen',
+        emotionSaved: '✓ Stemming opgeslagen! E-mail met link verzonden.',
+        chooseEmotion: 'Kies eerst een gevoel!',
+        invalidEmail: 'Voer een geldig e-mailadres in',
+        neutral: 'Neutraal',
+        clickToStart: 'Klik op het wiel om te beginnen',
+        emotions: {
+          'Geraakt': 'Geraakt', 'Angstig': 'Angstig', 'Zenuwachtig': 'Zenuwachtig', 'Gestres': 'Gestrest',
+          'Gespannen': 'Gespannen', 'Nerveus': 'Nerveus', 'Woedend': 'Woedend', 'Boos': 'Boos',
+          'Gefrustreerd': 'Gefrustreerd', 'Driftig': 'Driftig', 'Verbolgen': 'Verbolgen', 'Geïrriteerd': 'Geïrriteerd',
+          'Geërgerd': 'Geërgerd', 'Gereizt': 'Gereizt', 'Afkerig': 'Afkerig', 'In paniek': 'In paniek',
+          'Verbijsterd': 'Verbijsterd', 'Geschokt': 'Geschokt', 'Besorgd': 'Besorgd', 'Ongerust': 'Ongerust',
+          'Zorgelijk': 'Zorgelijk', 'Onrustig': 'Onrustig', 'Pissig': 'Pissig', 'Ongemakkelijk': 'Ongemakkelijk',
+          'Gelukkig': 'Gelukkig', 'Blij': 'Blij', 'Speels': 'Speels', 'Hoopvol': 'Hoopvol',
+          'Vreugdevol': 'Vreugdevol', 'Monter': 'Monter', 'Ontroerd': 'Ontroerd', 'Trots': 'Trots',
+          'Gefocust': 'Gefocust', 'Verheugd': 'Verheugd', 'Enthousiast': 'Enthousiast', 'Optimistisch': 'Optimistisch',
+          'Opgetogen': 'Opgetogen', 'Levendig': 'Levendig', 'Opgeladen': 'Opgeladen', 'Verrukt': 'Verrukt',
+          'Geïnspireerd': 'Geïnspireerd', 'Gemotiveerd': 'Gemotiveerd', 'Opgewekt': 'Opgewekt', 'Hyper': 'Hyper',
+          'In extase': 'In extase', 'Opgewonden': 'Opgewonden', 'Feest-stemming': 'Feest-stemming', 'Vrolijk': 'Vrolijk',
+          'Verrast': 'Verrast', 'Troosteloos': 'Troosteloos', 'Hopeloos': 'Hopeloos', 'Wanhopig': 'Wanhopig',
+          'Afgemat': 'Afgemat', 'Uitgeput': 'Uitgeput', 'Nors': 'Nors', 'Depressief': 'Depressief',
+          'Moedeloos': 'Moedeloos', 'Moe': 'Moe', 'Verslagen': 'Verslagen', 'Eenzaam': 'Eenzaam',
+          'Ellendig': 'Ellendig', 'Vervreemd': 'Vervreemd', 'Verveeld': 'Verveeld', 'Verdrietig': 'Verdrietig',
+          'Ontmoedigd': 'Ontmoedigd', 'Chagrijnig': 'Chagrijnig', 'Pessimistisch': 'Pessimistisch', 'Apathisch': 'Apathisch',
+          'Triest': 'Triest', 'Teleurgesteld': 'Teleurgesteld', 'Somber': 'Somber', 'Walgend': 'Walgend',
+          'Leeggezogen': 'Leeggezogen', 'Opgebrand': 'Opgebrand', 'Sereen': 'Sereen', 'Behaaglijk': 'Behaaglijk',
+          'Voldaan': 'Voldaan', 'Slaperig': 'Slaperig', 'Zorgeloos': 'Zorgeloos', 'Comfortabel': 'Comfortabel',
+          'Vredig': 'Vredig', 'Bedachtzaam': 'Bedachtzaam', 'Mild': 'Mild', 'In evenwicht': 'In evenwicht',
+          'Gezegend': 'Gezegend', 'Rustig': 'Rustig', 'Meditatief': 'Meditatief', 'Ontspannen': 'Ontspannen',
+          'Bewogen': 'Bewogen', 'Dankbaar': 'Dankbaar', 'Bevredigd': 'Bevredigd', 'Veilig': 'Veilig',
+          'Kalm': 'Kalm', 'Vervuld': 'Vervuld', 'Liefdevol': 'Liefdevol', 'Content': 'Content',
+          'Meegaand': 'Meegaand', 'Op je gemak': 'Op je gemak', 'Senang': 'Senang'
+        }
+      }
+    };
+
+    // Language Manager
+    let currentLanguage = localStorage.getItem('mood-language') || null;
+
+    function setLanguage(lang) {
+      currentLanguage = lang;
+      localStorage.setItem('mood-language', lang);
+      updateUI();
+      document.getElementById('languageModal').classList.add('hidden');
+    }
+
+    function resetLanguage() {
+      document.getElementById('languageModal').classList.remove('hidden');
+    }
+
+    function updateUI() {
+      const t = translations[currentLanguage];
+      const flags = { de: '🇩🇪', en: '🇬🇧', nl: '🇳🇱' };
+      const names = { de: 'Deutsch', en: 'English', nl: 'Nederlands' };
+
+      document.getElementById('currentLanguageFlag').textContent = flags[currentLanguage];
+      document.getElementById('currentLanguage').textContent = names[currentLanguage];
+      
+      document.getElementById('headerTitle').textContent = t.headerTitle;
+      document.getElementById('headerSubtitle').textContent = t.headerSubtitle;
+      document.getElementById('labelTopLeft').innerHTML = t.labelTopLeft;
+      document.getElementById('labelTopRight').innerHTML = t.labelTopRight;
+      document.getElementById('labelBottomLeft').innerHTML = t.labelBottomLeft;
+      document.getElementById('labelBottomRight').innerHTML = t.labelBottomRight;
+      document.getElementById('axisNegative').textContent = t.axisNegative;
+      document.getElementById('axisPositive').textContent = t.axisPositive;
+      document.getElementById('emailLabel').textContent = t.emailLabel;
+      document.getElementById('emailHint').textContent = t.emailHint;
+      document.getElementById('saveBtn').textContent = t.saveBtn;
+      document.getElementById('resetBtn').textContent = t.resetBtn;
+      document.getElementById('avgLabel').textContent = t.avgLabel;
+      document.getElementById('entriesLabel').textContent = t.entriesLabel;
+      document.getElementById('historyTitle').textContent = t.historyTitle;
+      document.getElementById('emptyState').textContent = t.emptyState;
+      document.getElementById('modalTitle').textContent = t.modalTitle;
+      document.getElementById('modalSubtitle').textContent = t.modalSubtitle;
+      document.getElementById('modalCancelBtn').textContent = t.modalCancel;
+      document.getElementById('modalConfirmBtn').textContent = t.modalConfirm;
+      document.getElementById('emotionName').textContent = t.neutral;
+      document.getElementById('emotionDesc').textContent = t.clickToStart;
+    }
+
+    // Show language modal if first visit
+    if (!currentLanguage) {
+      document.getElementById('languageModal').classList.remove('hidden');
+    } else {
+      updateUI();
+    }
+
+    // ============================================
+    // EMOTION WHEEL LOGIC (Rest bleibt gleich)
+    // ============================================
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const API_URL = window.location.origin;
+    
+    let selectedX = 0;
+    let selectedY = 0;
+    let selectedEmotion = null;
+    let moods = [];
+
+    const allEmotions = [
+      { text: 'Geraakt', x: -5, y: 5, emoji: '😨' },
+      { text: 'Angstig', x: -5, y: 5, emoji: '😨' },
+      { text: 'Zenuwachtig', x: -4, y: 4, emoji: '😰' },
+      { text: 'Gestres', x: -4, y: 4, emoji: '😤' },
+      { text: 'Gespannen', x: -4, y: 4, emoji: '😑' },
+      { text: 'Nerveus', x: -4, y: 4, emoji: '😰' },
+      { text: 'Woedend', x: -5, y: 5, emoji: '😠' },
+      { text: 'Boos', x: -4, y: 5, emoji: '😠' },
+      { text: 'Gefrustreerd', x: -4, y: 4, emoji: '😤' },
+      { text: 'Driftig', x: -4, y: 5, emoji: '😠' },
+      { text: 'Verbolgen', x: -4, y: 5, emoji: '😠' },
+      { text: 'Geïrriteerd', x: -4, y: 4, emoji: '😠' },
+      { text: 'Geërgerd', x: -4, y: 4, emoji: '😠' },
+      { text: 'Gereizt', x: -3, y: 4, emoji: '😑' },
+      { text: 'Afkerig', x: -4, y: 5, emoji: '🤢' },
+      { text: 'In paniek', x: -5, y: 5, emoji: '😨' },
+      { text: 'Verbijsterd', x: -4, y: 5, emoji: '😨' },
+      { text: 'Geschokt', x: -4, y: 5, emoji: '😨' },
+      { text: 'Besorgd', x: -4, y: 4, emoji: '😟' },
+      { text: 'Ongerust', x: -4, y: 4, emoji: '😟' },
+      { text: 'Zorgelijk', x: -4, y: 4, emoji: '😟' },
+      { text: 'Onrustig', x: -4, y: 4, emoji: '😰' },
+      { text: 'Pissig', x: -5, y: 5, emoji: '😠' },
+      { text: 'Ongemakkelijk', x: -4, y: 3, emoji: '😐' },
+      { text: 'Gelukkig', x: 4, y: 5, emoji: '😄' },
+      { text: 'Blij', x: 4, y: 4, emoji: '😊' },
+      { text: 'Speels', x: 4, y: 5, emoji: '😄' },
+      { text: 'Hoopvol', x: 4, y: 4, emoji: '🙂' },
+      { text: 'Vreugdevol', x: 4, y: 5, emoji: '😄' },
+      { text: 'Monter', x: 4, y: 4, emoji: '😊' },
+      { text: 'Ontroerd', x: 4, y: 4, emoji: '😊' },
+      { text: 'Trots', x: 4, y: 4, emoji: '😊' },
+      { text: 'Gefocust', x: 4, y: 4, emoji: '😐' },
+      { text: 'Verheugd', x: 4, y: 4, emoji: '😄' },
+      { text: 'Enthousiast', x: 4, y: 5, emoji: '😄' },
+      { text: 'Optimistisch', x: 4, y: 4, emoji: '😊' },
+      { text: 'Opgetogen', x: 4, y: 5, emoji: '😄' },
+      { text: 'Levendig', x: 4, y: 5, emoji: '😄' },
+      { text: 'Opgeladen', x: 4, y: 5, emoji: '😄' },
+      { text: 'Verrukt', x: 5, y: 5, emoji: '🤩' },
+      { text: 'Geïnspireerd', x: 4, y: 5, emoji: '😄' },
+      { text: 'Gemotiveerd', x: 4, y: 4, emoji: '😊' },
+      { text: 'Opgewekt', x: 4, y: 4, emoji: '😊' },
+      { text: 'Hyper', x: 5, y: 5, emoji: '😄' },
+      { text: 'In extase', x: 5, y: 5, emoji: '🤩' },
+      { text: 'Opgewonden', x: 5, y: 5, emoji: '😄' },
+      { text: 'Feest-stemming', x: 5, y: 5, emoji: '🎉' },
+      { text: 'Vrolijk', x: 4, y: 5, emoji: '😄' },
+      { text: 'Verrast', x: 4, y: 5, emoji: '😮' },
+      { text: 'Troosteloos', x: -5, y: 1, emoji: '😢' },
+      { text: 'Hopeloos', x: -5, y: 1, emoji: '😢' },
+      { text: 'Wanhopig', x: -5, y: 1, emoji: '😢' },
+      { text: 'Afgemat', x: -4, y: 1, emoji: '😫' },
+      { text: 'Uitgeput', x: -4, y: 1, emoji: '😫' },
+      { text: 'Nors', x: -4, y: 1, emoji: '😠' },
+      { text: 'Depressief', x: -5, y: 1, emoji: '😢' },
+      { text: 'Moedeloos', x: -4, y: 1, emoji: '😢' },
+      { text: 'Moe', x: -3, y: 1, emoji: '😴' },
+      { text: 'Verslagen', x: -4, y: 1, emoji: '😢' },
+      { text: 'Eenzaam', x: -4, y: 1, emoji: '😢' },
+      { text: 'Ellendig', x: -5, y: 1, emoji: '😢' },
+      { text: 'Vervreemd', x: -4, y: 1, emoji: '😔' },
+      { text: 'Verveeld', x: -3, y: 1, emoji: '😐' },
+      { text: 'Verdrietig', x: -4, y: 1, emoji: '😢' },
+      { text: 'Ontmoedigd', x: -4, y: 1, emoji: '😔' },
+      { text: 'Chagrijnig', x: -4, y: 1, emoji: '😠' },
+      { text: 'Pessimistisch', x: -4, y: 1, emoji: '😔' },
+      { text: 'Apathisch', x: -4, y: 1, emoji: '😐' },
+      { text: 'Triest', x: -4, y: 1, emoji: '😢' },
+      { text: 'Teleurgesteld', x: -4, y: 1, emoji: '😔' },
+      { text: 'Somber', x: -4, y: 1, emoji: '😢' },
+      { text: 'Walgend', x: -4, y: 1, emoji: '🤢' },
+      { text: 'Leeggezogen', x: -4, y: 1, emoji: '😫' },
+      { text: 'Opgebrand', x: -4, y: 1, emoji: '😫' },
+      { text: 'Sereen', x: 3, y: 1, emoji: '😌' },
+      { text: 'Behaaglijk', x: 3, y: 1, emoji: '😌' },
+      { text: 'Voldaan', x: 3, y: 1, emoji: '☺️' },
+      { text: 'Slaperig', x: 2, y: 1, emoji: '😴' },
+      { text: 'Zorgeloos', x: 3, y: 1, emoji: '🙂' },
+      { text: 'Comfortabel', x: 3, y: 1, emoji: '😌' },
+      { text: 'Vredig', x: 3, y: 1, emoji: '🕊️' },
+      { text: 'Bedachtzaam', x: 2, y: 1, emoji: '🤔' },
+      { text: 'Mild', x: 2, y: 1, emoji: '🙂' },
+      { text: 'In evenwicht', x: 3, y: 1, emoji: '😐' },
+      { text: 'Gezegend', x: 3, y: 1, emoji: '😇' },
+      { text: 'Rustig', x: 3, y: 1, emoji: '😌' },
+      { text: 'Meditatief', x: 2, y: 1, emoji: '🧘' },
+      { text: 'Ontspannen', x: 3, y: 1, emoji: '😌' },
+      { text: 'Bewogen', x: 3, y: 2, emoji: '😊' },
+      { text: 'Dankbaar', x: 3, y: 1, emoji: '😇' },
+      { text: 'Bevredigd', x: 3, y: 1, emoji: '☺️' },
+      { text: 'Veilig', x: 3, y: 1, emoji: '😌' },
+      { text: 'Kalm', x: 3, y: 1, emoji: '😌' },
+      { text: 'Vervuld', x: 3, y: 1, emoji: '😌' },
+      { text: 'Liefdevol', x: 4, y: 2, emoji: '😍' },
+      { text: 'Content', x: 3, y: 1, emoji: '☺️' },
+      { text: 'Meegaand', x: 2, y: 1, emoji: '🙂' },
+      { text: 'Op je gemak', x: 3, y: 1, emoji: '😌' },
+      { text: 'Senang', x: 3, y: 1, emoji: '😊' }
+    ];
+
+    function drawWheel() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = Math.min(cx, cy) - 15;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const quadrants = [
+        { color: 'rgba(231, 76, 60, 0.12)', startAngle: Math.PI / 2, endAngle: Math.PI },
+        { color: 'rgba(46, 204, 113, 0.12)', startAngle: 0, endAngle: Math.PI / 2 },
+        { color: 'rgba(231, 76, 60, 0.06)', startAngle: Math.PI, endAngle: 1.5 * Math.PI },
+        { color: 'rgba(46, 204, 113, 0.06)', startAngle: 1.5 * Math.PI, endAngle: 2 * Math.PI }
+      ];
+
+      quadrants.forEach(q => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, q.startAngle, q.endAngle);
+        ctx.lineTo(cx, cy);
+        ctx.fillStyle = q.color;
+        ctx.fill();
+      });
+
+      ctx.strokeStyle = '#e9ecef';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - radius);
+      ctx.lineTo(cx, cy + radius);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - radius, cy);
+      ctx.lineTo(cx + radius, cy);
+      ctx.stroke();
+
+      if (selectedX !== 0 || selectedY !== 0) {
+        const x = cx + (selectedX / 5) * radius * 0.85;
+        const y = cy - (selectedY / 5) * radius * 0.85;
+        ctx.fillStyle = '#3498db';
+        ctx.beginPath();
+        ctx.arc(x, y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    }
+
+    function normalizeToGrid(x, y) {
+      const rect = canvas.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      let nx = Math.round(((x - cx) / (rect.width / 2)) * 5);
+      let ny = Math.round(((cy - y) / (rect.height / 2)) * 5);
+      nx = Math.max(-5, Math.min(5, nx));
+      ny = Math.max(-5, Math.min(5, ny));
+      return [nx, ny];
+    }
+
+    function findNearestEmotions(x, y, count = 7) {
+      return allEmotions
+        .map(emotion => ({
+          ...emotion,
+          distance: Math.hypot(emotion.x - x, emotion.y - y)
+        }))
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, count)
+        .map(e => ({ text: e.text, emoji: e.emoji, x: e.x, y: e.y }));
+    }
+
+    function showEmotionModal(nearestEmotions) {
+      const t = translations[currentLanguage];
+      const optionsDiv = document.getElementById('emotionOptions');
+      optionsDiv.innerHTML = nearestEmotions.map((emotion, idx) => {
+        const translatedName = t.emotions[emotion.text] || emotion.text;
+        return `
+          <div class="emotion-option" onclick="selectFromOptions(${idx}, '${emotion.text}', ${emotion.x}, ${emotion.y})">
+            <div class="emotion-option-emoji">${emotion.emoji}</div>
+            <div class="emotion-option-text">${translatedName}</div>
+          </div>
+        `;
+      }).join('');
+
+      selectedEmotion = null;
+      document.getElementById('modalConfirmBtn').disabled = true;
+      document.getElementById('emotionModal').classList.add('active');
+    }
+
+    window.selectFromOptions = function(idx, text, x, y) {
+      selectedEmotion = { text, x, y, emoji: allEmotions.find(e => e.text === text)?.emoji || '😐' };
+      
+      document.querySelectorAll('.emotion-option').forEach(opt => opt.classList.remove('selected'));
+      event.target.closest('.emotion-option').classList.add('selected');
+      document.getElementById('modalConfirmBtn').disabled = false;
+    };
+
+    document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+      if (selectedEmotion) {
+        selectedX = selectedEmotion.x;
+        selectedY = selectedEmotion.y;
+        const t = translations[currentLanguage];
+        const translatedName = t.emotions[selectedEmotion.text] || selectedEmotion.text;
+        document.getElementById('emotionName').textContent = translatedName;
+        document.getElementById('emoji').textContent = selectedEmotion.emoji;
+        document.getElementById('emotionDesc').textContent = `Position: (${selectedEmotion.x}, ${selectedEmotion.y})`;
+        drawWheel();
+        document.getElementById('emotionModal').classList.remove('active');
+      }
+    });
+
+    document.getElementById('modalCancelBtn').addEventListener('click', () => {
+      document.getElementById('emotionModal').classList.remove('active');
+    });
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      [selectedX, selectedY] = normalizeToGrid(e.clientX - rect.left, e.clientY - rect.top);
+      const nearestEmotions = findNearestEmotions(selectedX, selectedY);
+      showEmotionModal(nearestEmotions);
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+      const t = translations[currentLanguage];
+      
+      if (!selectedEmotion) {
+        showStatus(t.chooseEmotion, 'error');
+        return;
+      }
+      
+      const email = document.getElementById('emailInput').value.trim();
+      if (!email || !email.includes('@')) {
+        showStatus(t.invalidEmail, 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/api/mood`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email,
+            emotion: selectedEmotion.text,
+            x: selectedX,
+            y: selectedY,
+            emoji: selectedEmotion.emoji
+          })
+        });
+
+        if (response.ok) {
+          showStatus(t.emotionSaved, 'success');
+          document.getElementById('saveBtn').disabled = true;
+        }
+      } catch (error) {
+        showStatus('API Error', 'error');
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      const t = translations[currentLanguage];
+      selectedX = 0;
+      selectedY = 0;
+      selectedEmotion = null;
+      document.getElementById('emoji').textContent = '😐';
+      document.getElementById('emotionName').textContent = t.neutral;
+      document.getElementById('emotionDesc').textContent = t.clickToStart;
+      drawWheel();
+    });
+
+    function showStatus(msg, type) {
+      const box = document.getElementById('statusBox');
+      box.textContent = msg;
+      box.className = `status status-${type}`;
+      box.style.display = 'block';
+      setTimeout(() => {
+        if (type !== 'success') {
+          box.style.display = 'none';
+        }
+      }, 5000);
+    }
+
+    async function loadFromMagicLink() {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('token');
+
+      if (token) {
+        try {
+          const response = await fetch(`${API_URL}/api/verify-token/${token}`);
+          const data = await response.json();
+
+          if (response.ok) {
+            moods = data.moods;
+            document.getElementById('emailInput').value = data.email;
+            loadHistory();
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+        } catch (error) {
+          console.error('Error:', error);
+        }
+      }
+    }
+
+    function loadHistory() {
+      if (!moods || moods.length === 0) {
+        document.getElementById('history').innerHTML = `<div style="color: #95a5a6; font-size: 13px; text-align: center; padding: 1.5rem;">${translations[currentLanguage].emptyState}</div>`;
+        return;
+      }
+
+      const avgX = (moods.reduce((sum, m) => sum + m.x, 0) / moods.length).toFixed(1);
+      const avgY = (moods.reduce((sum, m) => sum + m.y, 0) / moods.length).toFixed(1);
+
+      document.getElementById('avgMood').textContent = getEmoji(avgX, avgY);
+      document.getElementById('totalEntries').textContent = moods.length;
+
+      const historyDiv = document.getElementById('history');
+      const t = translations[currentLanguage];
+      historyDiv.innerHTML = moods.slice(0, 30).map((mood) => {
+        const date = new Date(mood.createdAt);
+        const day = date.toLocaleDateString(currentLanguage === 'en' ? 'en-US' : currentLanguage === 'nl' ? 'nl-NL' : 'de-DE', { weekday: 'short', month: 'short', day: 'numeric' });
+        const translatedEmotion = t.emotions[mood.emotion] || mood.emotion;
+        return `
+          <div class="history-item" title="${translatedEmotion}">
+            <div class="history-emoji">${mood.emoji}</div>
+            <div class="history-date">${day}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getEmoji(x, y) {
+      if (x < 0 && y > 2) return '😠';
+      if (x > 0 && y > 2) return '😄';
+      if (x < 0 && y < 2) return '😢';
+      if (x > 0 && y < 2) return '😌';
+      return '😐';
+    }
+
+    window.addEventListener('resize', drawWheel);
+    
+    loadFromMagicLink();
+    drawWheel();
+    loadHistory();
+  </script>
+</body>
+</html>
